@@ -1,0 +1,9 @@
+This is an unofficial, independent workaround. It is not affiliated with,
+endorsed by, or distributed by Google or the Chromium project.
+
+The TypeScript patch includes a small context excerpt from Chromium's
+chrome/browser/resources/pdf/controller.ts, copyright The Chromium Authors,
+licensed under Chromium's BSD-style license:
+https://chromium.googlesource.com/chromium/src/+/main/LICENSE
+
+Chrome binaries, resource packs, and personal PDF files are not included.

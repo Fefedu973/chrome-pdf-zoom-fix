@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.pak
+*.pdf
+*.manifest.json
+work/
+backups/
+.venv/
+resultats-*.json
+results-local*.json

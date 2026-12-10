@@ -1,0 +1,4 @@
+playwright
+PyMuPDF
+numpy
+Pillow

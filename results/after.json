@@ -1,0 +1,136 @@
+[
+  {
+    "repeat": 0,
+    "chrome_version": "Chrome/158.0.8127.89",
+    "chromium_revision": "@1de57fa19722fa6d6841d4f596c394d015580656",
+    "measurements": [
+      {
+        "scenario": "scroll_down",
+        "input_duration_ms": 2029.0,
+        "captured_frames_during_input": 56,
+        "content_changes_during_input": 48,
+        "capture_change_rate_hz": 23.7,
+        "capture_content_gap_p95_ms": 75.66,
+        "capture_content_gap_max_ms": 141.2,
+        "first_content_change_ms": 141.2,
+        "capture_frame_interval_p95_ms": 66.67,
+        "capture_frame_count": 60
+      },
+      {
+        "scenario": "ctrl_zoom_in",
+        "input_duration_ms": 2036.2,
+        "captured_frames_during_input": 86,
+        "content_changes_during_input": 52,
+        "capture_change_rate_hz": 25.5,
+        "capture_content_gap_p95_ms": 52.75,
+        "capture_content_gap_max_ms": 194.35,
+        "first_content_change_ms": 128.8,
+        "capture_frame_interval_p95_ms": 41.76,
+        "capture_frame_count": 88
+      },
+      {
+        "scenario": "ctrl_zoom_out",
+        "input_duration_ms": 2015.6,
+        "captured_frames_during_input": 86,
+        "content_changes_during_input": 45,
+        "capture_change_rate_hz": 22.3,
+        "capture_content_gap_p95_ms": 65.77,
+        "capture_content_gap_max_ms": 416.2,
+        "first_content_change_ms": 89.1,
+        "capture_frame_interval_p95_ms": 41.79,
+        "capture_frame_count": 89
+      },
+      {
+        "scenario": "touch_pinch_in",
+        "input_duration_ms": 1213.1,
+        "captured_frames_during_input": 102,
+        "content_changes_during_input": 57,
+        "capture_change_rate_hz": 47.0,
+        "capture_content_gap_p95_ms": 32.6,
+        "capture_content_gap_max_ms": 111.74,
+        "first_content_change_ms": 111.7,
+        "capture_frame_interval_p95_ms": 16.83,
+        "capture_frame_count": 107
+      },
+      {
+        "scenario": "touch_pinch_out",
+        "input_duration_ms": 875.5,
+        "captured_frames_during_input": 65,
+        "content_changes_during_input": 40,
+        "capture_change_rate_hz": 45.7,
+        "capture_content_gap_p95_ms": 33.82,
+        "capture_content_gap_max_ms": 127.03,
+        "first_content_change_ms": 127.0,
+        "capture_frame_interval_p95_ms": 25.07,
+        "capture_frame_count": 69
+      }
+    ]
+  },
+  {
+    "repeat": 1,
+    "chrome_version": "Chrome/158.0.8127.89",
+    "chromium_revision": "@1de57fa19722fa6d6841d4f596c394d015580656",
+    "measurements": [
+      {
+        "scenario": "scroll_down",
+        "input_duration_ms": 2008.5,
+        "captured_frames_during_input": 87,
+        "content_changes_during_input": 58,
+        "capture_change_rate_hz": 28.9,
+        "capture_content_gap_p95_ms": 45.42,
+        "capture_content_gap_max_ms": 79.15,
+        "first_content_change_ms": 79.1,
+        "capture_frame_interval_p95_ms": 33.53,
+        "capture_frame_count": 90
+      },
+      {
+        "scenario": "ctrl_zoom_in",
+        "input_duration_ms": 2025.2,
+        "captured_frames_during_input": 86,
+        "content_changes_during_input": 53,
+        "capture_change_rate_hz": 26.2,
+        "capture_content_gap_p95_ms": 54.91,
+        "capture_content_gap_max_ms": 199.05,
+        "first_content_change_ms": 82.7,
+        "capture_frame_interval_p95_ms": 41.68,
+        "capture_frame_count": 88
+      },
+      {
+        "scenario": "ctrl_zoom_out",
+        "input_duration_ms": 2018.9,
+        "captured_frames_during_input": 86,
+        "content_changes_during_input": 45,
+        "capture_change_rate_hz": 22.3,
+        "capture_content_gap_p95_ms": 59.97,
+        "capture_content_gap_max_ms": 415.28,
+        "first_content_change_ms": 120.6,
+        "capture_frame_interval_p95_ms": 49.97,
+        "capture_frame_count": 89
+      },
+      {
+        "scenario": "touch_pinch_in",
+        "input_duration_ms": 1217.0,
+        "captured_frames_during_input": 103,
+        "content_changes_during_input": 56,
+        "capture_change_rate_hz": 46.0,
+        "capture_content_gap_p95_ms": 32.29,
+        "capture_content_gap_max_ms": 114.27,
+        "first_content_change_ms": 114.3,
+        "capture_frame_interval_p95_ms": 16.8,
+        "capture_frame_count": 106
+      },
+      {
+        "scenario": "touch_pinch_out",
+        "input_duration_ms": 868.4,
+        "captured_frames_during_input": 70,
+        "content_changes_during_input": 41,
+        "capture_change_rate_hz": 47.2,
+        "capture_content_gap_p95_ms": 33.65,
+        "capture_content_gap_max_ms": 107.11,
+        "first_content_change_ms": 107.1,
+        "capture_frame_interval_p95_ms": 24.88,
+        "capture_frame_count": 73
+      }
+    ]
+  }
+]
