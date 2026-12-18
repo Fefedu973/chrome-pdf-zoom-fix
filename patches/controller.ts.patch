@@ -1,16 +1,14 @@
 --- a/chrome/browser/resources/pdf/controller.ts
 +++ b/chrome/browser/resources/pdf/controller.ts
-@@ -553,6 +553,13 @@
-    */
-   private postMessage_(message: PluginMessage) {
-     assert(this.plugin_);
-+    // Work around the native snapshot transform not invalidating the plugin.
-+    // Preserve PDFium and the native viewer, but request a raster for each
-+    // zoom-in viewport until the native invalidation is fixed.
-+    if (message.type === 'viewport' &&
-+        message.pinchPhase === PinchPhase.UPDATE_ZOOM_IN) {
-+      message = {...message, pinchPhase: PinchPhase.END};
-+    }
-     this.plugin_.postMessage(message);
-   }
- 
+@@ -539,7 +539,10 @@
+       layoutOptions: layoutOptions,
+       xOffset: position.x,
+       yOffset: position.y,
+-      pinchPhase: pinchPhase,
++      // Request a native redraw on each zoom-in update. Keep the viewport's
++      // own pinch state intact until the gesture actually ends.
++      pinchPhase: pinchPhase === PinchPhase.UPDATE_ZOOM_IN ?
++          PinchPhase.END : pinchPhase,
+       pinchX: pinchCenter.x,
+       pinchY: pinchCenter.y,
+       pinchVectorX: pinchVector.x,

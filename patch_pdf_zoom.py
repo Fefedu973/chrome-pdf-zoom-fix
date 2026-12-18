@@ -1,22 +1,20 @@
 #!/usr/bin/env python3
-"""Build a patched Chrome PDF-viewer resource pack; never modify the input.
-
-Tested input: Chrome 158.0.8127.89 for Windows, identified by SHA-256.
-Only Python's standard library is required.
-"""
+"""Build a patched Chrome PDF-viewer pack when the original zoom path is present."""
 import argparse
 import gzip
 import hashlib
 import json
 import struct
+import zlib
 from pathlib import Path
 
-SUPPORTED_VERSION = "158.0.8127.89"
-SUPPORTED_ORIGINAL_SHA256 = "8220a44d3c5560b1ffb4c7710b90c4e6af9a784ecc8f8f2baa9a5bfe34c3a2a0"
-BEFORE = b"postMessage_(message){assert(this.plugin_);this.plugin_.postMessage(message)}"
-AFTER = (b"postMessage_(message){assert(this.plugin_);"
-         b'if(message.type==="viewport"&&message.pinchPhase===3)'
-         b"{message={...message,pinchPhase:4}}this.plugin_.postMessage(message)}")
+import brotli
+
+from pdf_viewer import find_viewer
+
+
+GZIP = b"\x1f\x8b"
+BROTLI = b"\x1e\x9b"
 
 
 def sha256(data):
@@ -24,16 +22,27 @@ def sha256(data):
 
 
 def unpack(data):
-    """Read a Chromium DataPack v5 without changing aliases or payload order."""
-    if len(data) < 12:
+    """Read a Chromium DataPack without changing aliases or payload order."""
+    if len(data) < 9:
         raise ValueError("Truncated DataPack header")
-    version, encoding, count, alias_count = struct.unpack_from("<IBxxxHH", data)
-    if version != 5:
-        raise ValueError("Only Chromium DataPack version 5 is supported")
-    table_end = 12 + (count + 1) * 6 + alias_count * 4
+    version, = struct.unpack_from("<I", data)
+    if version == 4:
+        count, encoding = struct.unpack_from("<IB", data, 4)
+        header_size, alias_count = 9, 0
+    elif version == 5:
+        if len(data) < 12:
+            raise ValueError("Truncated DataPack header")
+        encoding, count, alias_count = struct.unpack_from("<BxxxHH", data, 4)
+        header_size = 12
+    else:
+        raise ValueError(f"Unknown Chromium DataPack format {version}")
+    if encoding not in (0, 1, 2) or count > 65535:
+        raise ValueError("Invalid DataPack encoding or resource count")
+    alias_start = header_size + (count + 1) * 6
+    table_end = alias_start + alias_count * 4
     if table_end > len(data):
         raise ValueError("Truncated resource/alias table")
-    entries = [struct.unpack_from("<HI", data, 12 + i * 6) for i in range(count + 1)]
+    entries = list(struct.iter_unpack("<HI", data[header_size:alias_start]))
     offsets = [offset for _, offset in entries]
     if not offsets or offsets[0] != table_end or offsets[-1] != len(data):
         raise ValueError("Unexpected resource offsets")
@@ -42,19 +51,28 @@ def unpack(data):
     ids = [rid for rid, _ in entries[:-1]]
     if ids != sorted(set(ids)):
         raise ValueError("Resource IDs must be unique and sorted")
-    alias_data = data[12 + (count + 1) * 6:table_end]
-    for i in range(alias_count):
-        _, index = struct.unpack_from("<HH", alias_data, i * 4)
+    alias_data = data[alias_start:table_end]
+    taken = set(ids)
+    for alias, index in struct.iter_unpack("<HH", alias_data):
         if index >= count:
             raise ValueError("Alias points outside the resource table")
+        if alias in taken:
+            raise ValueError("Alias ID collides with another entry")
+        taken.add(alias)
     resources = [(entries[i][0], data[offsets[i]:offsets[i + 1]]) for i in range(count)]
     return encoding, resources, alias_data
 
 
-def repack(encoding, resources, aliases):
+def repack(encoding, resources, aliases, *, version=5):
     count = len(resources)
-    offset = 12 + (count + 1) * 6 + len(aliases)
-    parts = [struct.pack("<IBxxxHH", 5, encoding, count, len(aliases) // 4)]
+    if version == 4 and not aliases:
+        header = struct.pack("<IIB", 4, count, encoding)
+    elif version == 5 and len(aliases) % 4 == 0:
+        header = struct.pack("<IBxxxHH", 5, encoding, count, len(aliases) // 4)
+    else:
+        raise ValueError("Invalid DataPack version or alias table")
+    offset = len(header) + (count + 1) * 6 + len(aliases)
+    parts = [header]
     for rid, payload in resources:
         parts.append(struct.pack("<HI", rid, offset))
         offset += len(payload)
@@ -63,45 +81,64 @@ def repack(encoding, resources, aliases):
     return b"".join(parts)
 
 
+def decode(payload):
+    """Chromium GRIT uses a two-byte Brotli tag plus a 48-bit LE length."""
+    try:
+        if payload.startswith(GZIP):
+            return gzip.decompress(payload)
+        if payload.startswith(BROTLI):
+            raw = brotli.decompress(payload[8:])
+            if len(raw) != int.from_bytes(payload[2:8], "little"):
+                raise ValueError("Invalid Brotli resource length")
+            return raw
+    except (gzip.BadGzipFile, EOFError, zlib.error, brotli.error) as error:
+        raise ValueError("Corrupt compressed resource") from error
+    return payload
+
+
+def encode_like(payload, raw):
+    if payload.startswith(GZIP):
+        packed = bytearray(gzip.compress(raw, compresslevel=9, mtime=0))
+        packed[9] = 255  # Keep the gzip OS field reproducible.
+        return bytes(packed)
+    if payload.startswith(BROTLI):
+        return BROTLI + len(raw).to_bytes(6, "little") + brotli.compress(raw)
+    return raw
+
+
+def detect_viewer(resources, aliases):
+    viewer = find_viewer((rid, decode(data)) for rid, data in resources)
+    index = next(i for i, (rid, _) in enumerate(resources) if rid == viewer.resource_id)
+    if any(i == index for _, i in struct.iter_unpack("<HH", aliases)):
+        raise ValueError("Viewer script is shared by an alias")
+    return index, viewer
+
+
 def patch_bytes(original):
-    """Patch a recognized pack, with exact round-trip and resource checks."""
-    if sha256(original) != SUPPORTED_ORIGINAL_SHA256:
-        raise ValueError(
-            "Unsupported or already modified resources.pak. "
-            f"This release only supports the tested Windows Chrome {SUPPORTED_VERSION} pack. "
-            "Nothing was changed. Do not copy an old pack into a newer Chrome version."
-        )
+    """Check the viewer code, rewrite one field, and verify the resulting pack."""
     encoding, resources, aliases = unpack(original)
-    if repack(encoding, resources, aliases) != original:
+    version, = struct.unpack_from("<I", original)
+    if repack(encoding, resources, aliases, version=version) != original:
         raise ValueError("Original pack did not round-trip byte for byte")
-    changed = []
-    rewritten = []
-    for rid, payload in resources:
-        raw = gzip.decompress(payload) if payload.startswith(b"\x1f\x8b") else payload
-        if b"pinchVectorX" in raw and BEFORE in raw:
-            if raw.count(BEFORE) != 1:
-                raise ValueError("Ambiguous patch location")
-            replacement = raw.replace(BEFORE, AFTER)
-            changed.append({"resource_id": rid, "original_script_sha256": sha256(raw),
-                            "patched_script_sha256": sha256(replacement)})
-            # Fix the gzip timestamp and OS marker for reproducible output
-            # across Python versions/platforms. Byte 9 is the gzip OS field.
-            packed = bytearray(gzip.compress(replacement, compresslevel=9, mtime=0))
-            packed[9] = 255
-            payload = bytes(packed)
-        rewritten.append((rid, payload))
-    if len(changed) != 1:
-        raise ValueError(f"Expected exactly one PDF-viewer resource; found {len(changed)}")
-    patched = repack(encoding, rewritten, aliases)
+    index, viewer = detect_viewer(resources, aliases)
+    rewritten = resources.copy()
+    replacement = viewer.rewrite()
+    rewritten[index] = (viewer.resource_id, encode_like(resources[index][1], replacement))
+    patched = repack(encoding, rewritten, aliases, version=version)
     checked_encoding, checked, checked_aliases = unpack(patched)
-    differences = [rid for (rid, a), (_, b) in zip(resources, checked) if a != b]
     if (checked_encoding != encoding or checked_aliases != aliases or
-            len(checked) != len(resources) or differences != [changed[0]["resource_id"]]):
-        raise ValueError("Unexpected changes outside the targeted resource")
+            checked != rewritten or decode(checked[index][1]) != replacement):
+        raise ValueError("Rebuilt pack failed resource verification")
     manifest = {
-        "tested_chrome_version": SUPPORTED_VERSION,
+        "datapack_version": version,
         "original_sha256": sha256(original), "patched_sha256": sha256(patched),
-        "resource_count": len(resources), "modified_resources": changed,
+        "resource_count": len(resources),
+        "modified_resources": [{
+            "resource_id": viewer.resource_id,
+            "original_script_sha256": sha256(viewer.script),
+            "patched_script_sha256": sha256(replacement),
+            "update_zoom_in": viewer.zoom_in, "end": viewer.end,
+        }],
         "other_resources_and_aliases_unchanged": True,
         "workaround": "Force native rerasterization for zoom-in viewport messages",
     }

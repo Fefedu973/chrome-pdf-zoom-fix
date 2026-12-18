@@ -1,0 +1,202 @@
+{
+  "fixture": "Generated 8-page PDF (tools/benchmark.py)",
+  "platform": "Windows x64",
+  "variant": "baseline",
+  "runs": [
+    {
+      "chrome": "Chrome/159.0.8154.113",
+      "pack": "original",
+      "sha256": "abe38dda7570534509263f90a8aefaf9c8581bf499138990eb3188754a0c12ec",
+      "resource_id": 19490,
+      "repeat": 0,
+      "measurements": [
+        {
+          "scenario": "scroll_down",
+          "input_duration_ms": 2016.0,
+          "content_changes_during_input": 58,
+          "capture_content_gap_max_ms": 70.39
+        },
+        {
+          "scenario": "ctrl_zoom_in",
+          "input_duration_ms": 2016.2,
+          "content_changes_during_input": 2,
+          "capture_content_gap_max_ms": 1869.38
+        },
+        {
+          "scenario": "ctrl_zoom_out",
+          "input_duration_ms": 2010.9,
+          "content_changes_during_input": 46,
+          "capture_content_gap_max_ms": 437.67
+        },
+        {
+          "scenario": "touch_pinch_in",
+          "input_duration_ms": 1208.8,
+          "content_changes_during_input": 2,
+          "capture_content_gap_max_ms": 1037.31
+        },
+        {
+          "scenario": "touch_pinch_out",
+          "input_duration_ms": 859.3,
+          "content_changes_during_input": 70,
+          "capture_content_gap_max_ms": 59.38
+        }
+      ]
+    },
+    {
+      "chrome": "Chrome/159.0.8154.113",
+      "pack": "original",
+      "sha256": "abe38dda7570534509263f90a8aefaf9c8581bf499138990eb3188754a0c12ec",
+      "resource_id": 19490,
+      "repeat": 1,
+      "measurements": [
+        {
+          "scenario": "scroll_down",
+          "input_duration_ms": 2013.4,
+          "content_changes_during_input": 59,
+          "capture_content_gap_max_ms": 47.18
+        },
+        {
+          "scenario": "ctrl_zoom_in",
+          "input_duration_ms": 2020.1,
+          "content_changes_during_input": 2,
+          "capture_content_gap_max_ms": 1876.52
+        },
+        {
+          "scenario": "ctrl_zoom_out",
+          "input_duration_ms": 2008.9,
+          "content_changes_during_input": 45,
+          "capture_content_gap_max_ms": 445.52
+        },
+        {
+          "scenario": "touch_pinch_in",
+          "input_duration_ms": 1201.5,
+          "content_changes_during_input": 2,
+          "capture_content_gap_max_ms": 1037.64
+        },
+        {
+          "scenario": "touch_pinch_out",
+          "input_duration_ms": 859.6,
+          "content_changes_during_input": 75,
+          "capture_content_gap_max_ms": 57.98
+        }
+      ]
+    },
+    {
+      "chrome": "Chrome/159.0.8154.113",
+      "pack": "patched",
+      "sha256": "05457fad4c4f63ae372e73895bc62c0b1ef7654cd572f6a950e5cfa52cbdbb63",
+      "resource_id": 19490,
+      "repeat": 0,
+      "measurements": [
+        {
+          "scenario": "scroll_down",
+          "input_duration_ms": 2009.2,
+          "content_changes_during_input": 58,
+          "capture_content_gap_max_ms": 76.46
+        },
+        {
+          "scenario": "ctrl_zoom_in",
+          "input_duration_ms": 2019.3,
+          "content_changes_during_input": 53,
+          "capture_content_gap_max_ms": 201.32
+        },
+        {
+          "scenario": "ctrl_zoom_out",
+          "input_duration_ms": 2012.5,
+          "content_changes_during_input": 46,
+          "capture_content_gap_max_ms": 448.45
+        },
+        {
+          "scenario": "touch_pinch_in",
+          "input_duration_ms": 1210.9,
+          "content_changes_during_input": 107,
+          "capture_content_gap_max_ms": 64.08
+        },
+        {
+          "scenario": "touch_pinch_out",
+          "input_duration_ms": 866.0,
+          "content_changes_during_input": 75,
+          "capture_content_gap_max_ms": 64.86
+        }
+      ]
+    },
+    {
+      "chrome": "Chrome/159.0.8154.113",
+      "pack": "patched",
+      "sha256": "05457fad4c4f63ae372e73895bc62c0b1ef7654cd572f6a950e5cfa52cbdbb63",
+      "resource_id": 19490,
+      "repeat": 1,
+      "measurements": [
+        {
+          "scenario": "scroll_down",
+          "input_duration_ms": 2014.7,
+          "content_changes_during_input": 59,
+          "capture_content_gap_max_ms": 73.51
+        },
+        {
+          "scenario": "ctrl_zoom_in",
+          "input_duration_ms": 2011.0,
+          "content_changes_during_input": 53,
+          "capture_content_gap_max_ms": 197.14
+        },
+        {
+          "scenario": "ctrl_zoom_out",
+          "input_duration_ms": 2021.2,
+          "content_changes_during_input": 46,
+          "capture_content_gap_max_ms": 441.06
+        },
+        {
+          "scenario": "touch_pinch_in",
+          "input_duration_ms": 1206.3,
+          "content_changes_during_input": 108,
+          "capture_content_gap_max_ms": 53.2
+        },
+        {
+          "scenario": "touch_pinch_out",
+          "input_duration_ms": 859.1,
+          "content_changes_during_input": 75,
+          "capture_content_gap_max_ms": 59.48
+        }
+      ]
+    },
+    {
+      "chrome": "Chrome/158.0.8127.89",
+      "pack": "patched",
+      "sha256": "2f7a09cc6f77eadee6bd5bf5ea55b556ef8d146e06260a2081b12f146a53531a",
+      "resource_id": 21360,
+      "repeat": 0,
+      "measurements": [
+        {
+          "scenario": "scroll_down",
+          "input_duration_ms": 2021.3,
+          "content_changes_during_input": 58,
+          "capture_content_gap_max_ms": 74.53
+        },
+        {
+          "scenario": "ctrl_zoom_in",
+          "input_duration_ms": 2018.2,
+          "content_changes_during_input": 53,
+          "capture_content_gap_max_ms": 213.37
+        },
+        {
+          "scenario": "ctrl_zoom_out",
+          "input_duration_ms": 2010.3,
+          "content_changes_during_input": 46,
+          "capture_content_gap_max_ms": 430.08
+        },
+        {
+          "scenario": "touch_pinch_in",
+          "input_duration_ms": 1201.9,
+          "content_changes_during_input": 105,
+          "capture_content_gap_max_ms": 60.08
+        },
+        {
+          "scenario": "touch_pinch_out",
+          "input_duration_ms": 858.7,
+          "content_changes_during_input": 76,
+          "capture_content_gap_max_ms": 48.66
+        }
+      ]
+    }
+  ]
+}
