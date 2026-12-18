@@ -1,6 +1,8 @@
 __pycache__/
 *.py[cod]
 *.pak
+*.pak.before-pdf-zoom-fix
+*.pak.patched
 *.pdf
 *.manifest.json
 work/

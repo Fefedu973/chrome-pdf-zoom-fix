@@ -5,6 +5,7 @@ Les mesures video sont celles du flux de capture, pas les FPS physiques de l'ecr
 """
 import argparse, asyncio, base64, functools, io, json, statistics, threading, time
 import re
+import sys
 from pathlib import Path
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import pymupdf as fitz
@@ -105,7 +106,18 @@ async def capture_trial(page, session, action, label, directory):
         sheet.save(directory / f'{label}.jpg')
     return result
 
-async def run_variant(pw, name, url, repeat, trace_enabled=False, scenarios=None):
+def viewer_phases(pack):
+    # Keep the optional injection experiment on the same protocol as the pack.
+    sys.path.insert(0, str(HERE.parent))
+    from install_pdf_zoom import find_pack
+    from patch_pdf_zoom import detect_viewer, unpack
+    source = pack or find_pack(Path(CHROME))
+    _, resources, aliases = unpack(source.read_bytes())
+    _, viewer = detect_viewer(resources, aliases)
+    return {"zoomIn": viewer.zoom_in, "end": viewer.end}
+
+
+async def run_variant(pw, name, url, repeat, trace_enabled=False, scenarios=None, phases=None):
     folder=WORK / f'{name}-{repeat}-{int(time.time())}'
     folder.mkdir(parents=True)
     context=await pw.chromium.launch_persistent_context(str(folder/'profile'),executable_path=CHROME,
@@ -128,7 +140,7 @@ async def run_variant(pw, name, url, repeat, trace_enabled=False, scenarios=None
             await page.reload(wait_until='load'); await asyncio.sleep(.8)
             if name=='js_reraster':
                 viewer=next(f for f in page.frames if f.url.startswith('chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/'))
-                installed=await viewer.evaluate('''() => {
+                installed=await viewer.evaluate('''({zoomIn, end}) => {
                   const viewer=document.querySelector('pdf-viewer');
                   const c=viewer?.currentController;
                   if (!c || typeof c.postMessage_!=='function') {
@@ -137,14 +149,14 @@ async def run_variant(pw, name, url, repeat, trace_enabled=False, scenarios=None
                   const original=c.postMessage_.bind(c);
                   c.pdfLagFixCount=0;
                   c.postMessage_=message=>{
-                    if (message?.type==='viewport' && message.pinchPhase===3) {
+                    if (message?.type==='viewport' && message.pinchPhase===zoomIn) {
                       ++c.pdfLagFixCount;
-                      message={...message,pinchPhase:4};
+                      message={...message,pinchPhase:end};
                     }
                     original(message);
                   };
                   return {ok:true};
-                }''')
+                }''', phases)
                 (folder/'js-patch-status.json').write_text(json.dumps(installed,indent=2),encoding='utf-8')
                 if not installed.get('ok'): raise RuntimeError('Controleur JS non accessible : '+json.dumps(installed))
         async def wheel(direction=1,ctrl=False):
@@ -234,12 +246,14 @@ async def main():
     ap.add_argument('--trace',action='store_true',help='Collecter aussi une trace Chromium complete')
     ap.add_argument('--scenarios',nargs='+',help='Restreindre les scenarios, par exemple ctrl_zoom_in toolbar_zoom_in')
     ap.add_argument('--chrome',type=Path,help='Binaire Chrome/Chromium a tester, par exemple une compilation corrigee')
+    ap.add_argument('--pak',type=Path,help='resources.pak non modifie pour la variante js_reraster')
     ap.add_argument('--assert-no-freeze',action='store_true',help='Code de sortie 1 si un zoom avant continu gele plus de 250 ms')
     ap.add_argument('--pdf',type=Path,help='PDF local reel, copie dans le repertoire de test')
     ap.add_argument('--output',type=Path,default=HERE/'resultats-fluidite.json')
     args=ap.parse_args()
     global CHROME
     if args.chrome: CHROME=str(args.chrome.resolve(strict=True))
+    phases = viewer_phases(args.pak) if 'js_reraster' in args.variants else None
     fixture()
     filename='temoin.pdf'
     if args.pdf:
@@ -253,7 +267,7 @@ async def main():
         async with async_playwright() as pw:
             for repeat in range(args.repeat):
                 for name in args.variants:
-                    try: results.append(await asyncio.wait_for(run_variant(pw,name,url,repeat,args.trace,args.scenarios),150))
+                    try: results.append(await asyncio.wait_for(run_variant(pw,name,url,repeat,args.trace,args.scenarios,phases),150))
                     except Exception as e:
                         results.append({'variant':name,'repeat':repeat,'error':str(e)})
                         print(json.dumps(results[-1]),flush=True)
