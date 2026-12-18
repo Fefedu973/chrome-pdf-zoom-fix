@@ -10,7 +10,92 @@ ID or SHA-256 allowlist. The patcher checks the JavaScript in your own
 `resources.pak` on every run. Tested on Windows with Chrome 158.0.8127.89 and
 159.0.8154.113.
 
-## Quick start on Windows
+## Automatic updates on Windows
+
+The optional [installer](install-automation.ps1) checks your installed Chrome
+after updates. It applies the workaround only when the viewer code matches
+**and a local, offscreen zoom test reproduces the freeze**. You can also
+[apply the patch manually](#manual-installation-on-windows).
+
+### Install
+
+1. [Download the repository ZIP](https://github.com/Fefedu973/chrome-pdf-zoom-fix/archive/refs/heads/main.zip)
+   and extract it, or clone this repository. Review the script before running it.
+2. Open **64-bit Windows PowerShell** in the extracted folder containing
+   `install-automation.ps1`. Use the same Windows account you use for Chrome.
+   For Chrome under **Program Files**, run PowerShell as administrator.
+   For Chrome under **LocalAppData**, use a normal PowerShell window.
+3. Run this command once.
+
+```powershell
+.\install-automation.ps1
+```
+
+Automation supports x64 Windows, PowerShell 5.1 or later and standard Google
+Chrome Stable installations. If both installations exist, append `-Scope Machine`
+or `-Scope User`. Use the manual method for custom locations. If Windows blocks
+the downloaded script, review its contents and use **Properties → Unblock** on
+the trusted script if your policy allows it.
+
+The installer downloads about 59 MB from Python.org and PyPI, checks each
+[pinned SHA-256](automation-windows.lock.json) before extraction and sets up a
+private Python runtime. No separate Python, Node.js or browser installation is
+required. To check downloads, imports and task definitions first, run
+`.\install-automation.ps1 -Action Verify`. This leaves Chrome and Task Scheduler
+unchanged. For offline setup, supply `-CacheDirectory` with all nine archives
+named as in the lock file.
+
+### What runs in the background
+
+Windows Task Scheduler runs two tasks at sign-in and every ten minutes while
+you are signed in. The first check starts shortly after installation.
+Chrome continues to update normally. There is no GitHub release polling or
+automatic download of new patcher code.
+
+1. **Chrome PDF Zoom - Check** runs without elevation. When the executable
+   or pack changes, it checks the active version's JavaScript. If the code
+   matches, it runs the installed Chrome **headless**, with a fresh temporary
+   profile, a generated three-page PDF and networking disabled for the page.
+   It compares images of the PDF during Ctrl + wheel zoom-in and uses zoom-out
+   as a control. It never uses your open tabs, documents or desktop screenshots.
+   There is no visible fallback if headless rendering is unavailable.
+2. **Chrome PDF Zoom - Apply** waits for **all Chrome processes to exit**,
+   including background apps. It never closes your windows. It checks the
+   version and file hashes again, rebuilds the patch locally, saves a
+   [per-version backup](#updates-and-backups) and replaces the file atomically.
+   Only this task needs elevation for a machine-wide install. Both tasks run
+   with normal rights for per-user Chrome.
+
+The tasks use `pythonw.exe` to avoid console windows. The installation lives
+under `Chrome PDF Zoom Fix` in Program Files or LocalAppData. The latest
+observation is in `HKCU\Software\ChromePdfZoomFix` and the latest apply event
+is in `last-apply.json` in the installation folder. No screenshots are saved.
+
+### Check status or undo
+
+Run the command you need from the repository folder.
+
+| PowerShell command | Effect |
+| --- | --- |
+| `.\install-automation.ps1 -Action Status` | Show task results, the last observation and any apply event. |
+| `.\install-automation.ps1 -Action Pause` | Stop checks and pending applications. Keep the current patch. |
+| `.\install-automation.ps1 -Action Resume` | Resume at the next scheduled check. |
+| `.\install-automation.ps1 -Action Restore` | Pause automation and restore the active version's backup. Quit Chrome first. |
+| `.\install-automation.ps1 -Action Uninstall` | Remove the tasks and private runtime. Leave Chrome and backups unchanged. |
+
+Use the same privileges as installation for **Restore** and **Uninstall**.
+To remove everything and undo the patch, run **Restore** before **Uninstall**.
+To upgrade the automation itself, uninstall it, then run the new installer.
+
+**Reading the result.** `frozen` allows a patch for that exact build for up
+to 24 hours. If Chrome stays open longer, the test runs again. `patched`
+means the backup and active patch match. `smooth`, `unrecognized` and
+`restored` leave the build alone. An `inconclusive` test is retried in an hour.
+Headless rendering can differ from a physical touchpad or your display driver.
+If Chrome changes the viewer internals, automatic testing may stop recognizing
+it. Use the [benchmark](#benchmark) to investigate manually.
+
+## Manual installation on Windows
 
 Download or clone this repository. Open PowerShell in its directory. Use
 Python 3.10+ and install the parser and compression dependencies.
@@ -51,8 +136,9 @@ never closes the browser, requests elevation or changes Chrome's update settings
 
 ## Updates and backups
 
-- After Chrome updates, check whether the freeze is still present. Run `check`
-  and, if needed, `apply` again. **Never copy a pack between Chrome versions.**
+- If you use the manual installer, repeat `check` after Chrome updates and
+  run `apply` only if the freeze is still present. Automatic mode handles this
+  locally. **Never copy a pack between Chrome versions.**
 - The installer keeps `resources.pak.before-pdf-zoom-fix` and its
   `.manifest.json` in the same version directory as the original. It verifies
   the backup and stages the replacement in that directory for an atomic swap.
@@ -141,7 +227,10 @@ The JavaScript behavior test uses Node.js when available. It exercises
 renumbered phases, compares emitted messages and verifies that the gesture
 state stays intact. CI also checks malformed and already patched packs,
 multiple matches, mixed compression and installation/rollback on temporary
-files.
+files. Automation tests simulate Chrome updates, stale reports, pauses,
+offscreen launch failures and a browser reopening during replacement.
+The Windows packaging check builds a temporary runtime without registering
+tasks. The tests use synthetic packs and mocked browser input.
 
 ## Benchmark
 

@@ -48,7 +48,7 @@ def _require_closed():
         raise ValueError("Quit Chrome completely, including background processes, first.")
 
 
-def _replace(target, before, after):
+def _replace(target, before, after, guard=None):
     # Stage beside the target so Windows inherits the version folder's ACL.
     descriptor, name = tempfile.mkstemp(dir=target.parent)
     staged = Path(name)
@@ -57,13 +57,18 @@ def _replace(target, before, after):
             stream.write(after)
         if staged.read_bytes() != after or target.read_bytes() != before:
             raise ValueError("Staged or installed pack changed. Aborting replacement.")
+        if guard is not None:
+            guard()
         staged.replace(target)
     finally:
         staged.unlink(missing_ok=True)
 
 
-def install(target, action):
+def install(target, action, *, expected_hashes=None, guard=None):
+    """For scheduled installs, recheck the observation and Chrome at commit time."""
     current = target.read_bytes()
+    if expected_hashes is not None and sha256(current) != expected_hashes[0]:
+        raise ValueError("Installed pack changed since the zoom test.")
     backup = target.with_name(target.name + ".before-pdf-zoom-fix")
     receipt = backup.with_name(backup.name + ".manifest.json")
     saved = None
@@ -86,13 +91,15 @@ def install(target, action):
         return "Already restored"
 
     patched, manifest = patch_bytes(current)
+    if expected_hashes is not None and manifest["patched_sha256"] != expected_hashes[1]:
+        raise ValueError("Generated patch differs from the zoom test.")
     if saved is not None and saved.get("patched_sha256") != manifest["patched_sha256"]:
         raise ValueError("New patch differs from saved patch. Archive the old backup and manifest first.")
     if action == "check":
         return "Compatible"
     if action != "apply":
         raise ValueError("Unknown action")
-    _require_closed()
+    (guard or _require_closed)()
     if saved is None:
         if target.read_bytes() != current:
             raise ValueError("Installed pack changed before backup.")
@@ -103,7 +110,7 @@ def install(target, action):
             stream.write(manifest_text)
         if backup.read_bytes() != current or receipt.read_text(encoding="utf-8") != manifest_text:
             raise ValueError("Backup verification failed.")
-    _replace(target, current, patched)
+    _replace(target, current, patched, guard)
     return "Applied"
 
 
